@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebServer — Test Hub</title>
+  <link rel="stylesheet" href="/css/main.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════ HERO ═══════════════════════ -->
+<header class="hero">
+  <div class="hero-bg"></div>
+  <div class="container hero-inner">
+    <div class="hero-badge">C++ HTTP/1.1 Server</div>
+    <h1>WebServer <span class="accent">Test Hub</span></h1>
+    <p class="lead">Run every CGI test, inspect live responses, and verify your server works correctly — all from
+      one beautiful interface.</p>
+    <div class="status-bar">
+      <span class="status-dot" id="srv-dot"></span>
+      <span id="srv-label">Checking server…</span>
+    </div>
+    <div class="hero-actions">
+      <a class="btn primary" href="/cgi-bin/index.py" target="_blank">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd"
+          d="M10 2a8 8 0 100 16A8 8 0 0010 2zm1 11H9v-2h2v2zm0-4H9V7h2v2z" clip-rule="evenodd"/></svg>
+        Open Full CGI Suite
+      </a>
+      <button class="btn secondary" onclick="runAll()">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd"
+          d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"
+          clip-rule="evenodd"/></svg>
+        Run All Tests
+      </button>
+      <button class="btn ghost" onclick="clearAll()">Clear Results</button>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════ PROGRESS BAR ═══════════════════════ -->
+<div id="progress-wrap" class="progress-wrap hidden">
+  <div id="progress-bar" class="progress-bar"></div>
+</div>
+
+<!-- ═══════════════════════ SUMMARY ROW ═══════════════════════ -->
+<div class="container summary-row hidden" id="summary-row">
+  <div class="summary-pill pass" id="sum-pass">✓ <span id="cnt-pass">0</span> passed</div>
+  <div class="summary-pill fail" id="sum-fail">✗ <span id="cnt-fail">0</span> failed</div>
+  <div class="summary-pill skip">⊘ <span id="cnt-skip">0</span> pending</div>
+</div>
+
+<!-- ═══════════════════════ MAIN SECTIONS ═══════════════════════ -->
+<main class="container main-grid">
+
+  <!-- ── BASIC CGI ── -->
+  <section class="section-block">
+    <h2 class="section-title">
+      <span class="section-icon">🔰</span> Basic CGI
+    </h2>
+    <div class="cards-row">
+      <div class="card" id="card-hello">
+        <div class="card-head">
+          <span class="card-name">Hello World</span>
+          <span class="badge" id="badge-hello">idle</span>
+        </div>
+        <p class="card-desc">Basic execution, environment pass-through.</p>
+        <div class="card-foot">
+          <button class="run-btn" onclick="runTest('hello','/cgi-bin/hello.py','GET')">▶ Run</button>
+          <a class="open-btn" href="/cgi-bin/hello.py" target="_blank">↗</a>
+        </div>
+        <div class="result-box hidden" id="result-hello"></div>
+      </div>
+
+      <div class="card" id="card-echo">
+        <div class="card-head">
+          <span class="card-name">Echo Script</span>
+          <span class="badge" id="badge-echo">idle</span>
+        </div>
+        <p class="card-desc">Echoes back POST body — tests STDIN reading.</p>
+        <div class="card-foot">
+          <button class="run-btn" onclick="runTest('echo','/cgi-bin/echo.py','POST','hello=world&foo=bar')">▶ Run</button>
+          <a class="open-btn" href="/cgi-bin/echo.py" target="_blank">↗</a>
+        </div>
+        <div class="result-box hidden" id="result-echo"></div>
+      </div>
+
+      <div class="card" id="card-sh">
+        <div class="card-head">
+          <span class="card-name">Shell Script</span>
+          <span class="badge" id="badge-sh">idle</span>
+        </div>
+        <p class="card-desc">Shell script as CGI — env vars in bash.</p>
+        <div class="card-foot">
+          <button class="run-btn" onclick="runTest('sh','/cgi-bin/test.sh','GET')">▶ Run</button>
+          <a class="open-btn" href="/cgi-bin/test.sh" target="_blank">↗</a>
+        </div>
+        <div class="result-box hidden" id="result-sh"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── ENVIRONMENT ── -->
+  <section class="section-block">
+    <h2 class="section-title">
+      <span class="section-icon">🔍</span> Environment &amp; Headers
+    </h2>
+    <div class="cards-row">
+      <div class="card" id="card-env">
+        <div class="card-head">
+          <span class="card-name">Env Variables</span>
+          <span class="badge" id="badge-env">idle</span>
+        </div>
+        <p class="card-desc">All CGI env vars: REQUEST_METHOD, QUERY_STRING, HTTP_* …</p>
+        <div class="card-foot">
+          <button class="run-btn" onclick="runTest('env','/cgi-bin/test_env.py','GET')">▶ Run</button>
+          <a class="open-btn" href="/cgi-bin/test_env.py" target="_blank">↗</a>
+        </div>
+        <div class="result-box hidden" id="result-env"></div>
+      </div>
+
+      <div class="card" id="card-headers">
+        <div class="card-head">
+          <span class="card-name">Headers &amp; Cookies</span>
+          <span class="badge" id="badge-headers">idle</span>
+        </div>
+        <p class="card-desc">Custom response headers, Set-Cookie, cache control.</p>
+        <div class="card-foot">
+          <button class="run-btn" onclick="runTest('headers','/cgi-bin/test_headers.py','GET')">▶ Run</button>
+          <a class="open-btn" href="/cgi-bin/test_headers.py" target="_blank">↗</a>
+        </div>
+        <div class="result-box hidden" id="result-headers"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── REQUEST METHODS ── -->
+  <section class="section-block">
+    <h2 class="section-title">
+      <span class="section-icon">📥</span> Request Methods
+    </h2>
+    <div class="cards-row">
+      <div class="card" id="card-get">
+        <div class="card-head">
+          <span class="card-name">GET Parameters</span>
+          <span class="badge" id="badge-get">idle</span>
+        </div>
+        <p class="card-desc">Query-string parsing, URL encoding, special chars.</p>
+        <div class="card-foot">
+          <button class="run-btn" onclick="runTest('get','/cgi-bin/test_get.py?name=Alice&age=42&city=Paris','GET')">▶ Run</button>
+          <a class="open-btn" href="/cgi-bin/test_get.py?name=Alice&age=42" target="_blank">↗</a>
+        </div>
+        <div class="result-box hidden" id="result-get"></div>
+      </div>
+
+      <div class="card" id="card-post">
+        <div class="card-head">
+          <span class="card-name">POST Request</span>
+          <span class="badge" id="badge-post">idle</span>
+        </div>
+        <p class="card-desc">Form data, large POST, empty body.</p>
+        <div class="card-foot">
+          <button class="run-btn" onclick="runTest('post','/cgi-bin/test_post.py','POST','name=Alice&email=alice%40example.com&message=Hello+World')">▶ Run</button>
+          <a class="open-btn" href="/cgi-bin/test_post.py" target="_blank">↗</a>
+        </div>
+        <div class="result-box hidden" id="result-post"></div>
+      </div>
+
+      <div class="card" id="card-delete">
+        <div class="card-head">
+          <span class="card-name">DELETE Upload File</span>
+          <span class="badge" id="badge-delete">idle</span>
+        </div>
+        <p class="card-desc">Delete uploaded files — specify filename from /uploads folder.</p>
+        <div class="card-foot">
+          <input id="delete-filename" class="t-input" type="text" placeholder="filename.txt" style="flex:1;margin-right:0.5rem;" />
+          <button class="run-btn" onclick="runDeleteFile()">▶ Delete</button>
+          <a class="open-btn" href="/cgi-bin/delete.py" target="_blank">↗</a>
+        </div>
+        <div class="result-box hidden" id="result-delete"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── RESPONSE ── -->
+  <section class="section-block">
+    <h2 class="section-title">
+      <span class="section-icon">📤</span> Response Handling
+    </h2>
+    <div class="cards-row">
+      <div class="card" id="card-json">
+        <div class="card-head">
+          <span class="card-name">JSON Response</span>
+          <span class="badge" id="badge-json">idle</span>
+        </div>
+        <p class="card-desc">application/json content-type, JSON body.</p>
+        <div class="card-foot">
+          <button class="run-btn" onclick="runTest('json','/cgi-bin/test_json.py','GET')">▶ Run</button>
+          <a class="open-btn" href="/cgi-bin/test_json.py" target="_blank">↗</a>
+        </div>
+        <div class="result-box hidden" id="result-json"></div>
+      </div>
+
+      <div class="card" id="card-redirect">
+        <div class="card-head">
+          <span class="card-name">Redirects</span>
+          <span class="badge" id="badge-redirect">idle</span>
+        </div>
+        <p class="card-desc">301/302 redirects — absolute &amp; relative URLs.</p>
+        <div class="card-foot">
+          <button class="run-btn" onclick="runTest('redirect','/cgi-bin/test_redirect.py?type=relative','GET')">▶ Run</button>
+          <a class="open-btn" href="/cgi-bin/test_redirect.py" target="_blank">↗</a>
+        </div>
+        <div class="result-box hidden" id="result-redirect"></div>
+      </div>
+
+      <div class="card" id="card-error">
+        <div class="card-head">
+          <span class="card-name">Error Handling</span>
+          <span class="badge" id="badge-error">idle</span>
+        </div>
+        <p class="card-desc">500 crashes, stderr, 404 — verify graceful degradation.</p>
+        <div class="card-foot">
+          <button class="run-btn" onclick="runTest('error','/cgi-bin/test_error.py','GET')">▶ Run</button>
+          <a class="open-btn" href="/cgi-bin/test_error.py" target="_blank">↗</a>
+        </div>
+        <div class="result-box hidden" id="result-error"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PERFORMANCE ── -->
+  <section class="section-block">
+    <h2 class="section-title">
+      <span class="section-icon">⚡</span> Performance &amp; Stress
+    </h2>
+    <div class="cards-row">
+      <div class="card" id="card-stress">
+        <div class="card-head">
+          <span class="card-name">Stress Test</span>
+          <span class="badge" id="badge-stress">idle</span>
+        </div>
+        <p class="card-desc">Memory, CPU, large output — verify stability.</p>
+        <div class="card-foot">
+          <button class="run-btn" onclick="runTest('stress','/cgi-bin/test_stress.py','GET')">▶ Run</button>
+          <a class="open-btn" href="/cgi-bin/test_stress.py" target="_blank">↗</a>
+        </div>
+        <div class="result-box hidden" id="result-stress"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SECURITY ── -->
+  <section class="section-block">
+    <h2 class="section-title">
+      <span class="section-icon">🔒</span> Security &amp; Edge Cases
+    </h2>
+    <div class="cards-row">
+      <div class="card" id="card-security">
+        <div class="card-head">
+          <span class="card-name">Security Tests</span>
+          <span class="badge" id="badge-security">idle</span>
+        </div>
+        <p class="card-desc">XSS, injection, path traversal, header injection.</p>
+        <div class="card-foot">
+          <button class="run-btn" onclick="runTest('security','/cgi-bin/test_security.py','GET')">▶ Run</button>
+          <a class="open-btn" href="/cgi-bin/test_security.py" target="_blank">↗</a>
+        </div>
+        <div class="result-box hidden" id="result-security"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ INTERACTIVE POST TESTER ═══════ -->
+  <section class="section-block full-width">
+    <h2 class="section-title"><span class="section-icon">🛠</span> Interactive Request Tester</h2>
+    <div class="tester-panel">
+      <div class="tester-row">
+        <select id="t-method" class="t-select" onchange="toggleBody()">
+          <option>GET</option><option selected>POST</option><option>DELETE</option>
+        </select>
+        <input id="t-url" class="t-input" value="/cgi-bin/test_post.py" placeholder="Path…" />
+        <button class="btn primary small" onclick="sendCustom()">Send</button>
+      </div>
+      <div id="t-body-row" class="tester-row">
+        <textarea id="t-body" class="t-textarea" placeholder="Request body (for POST)…">name=Bob&message=Hello+Webserv</textarea>
+      </div>
+      <div class="tester-row">
+        <input id="t-ctype" class="t-input" value="application/x-www-form-urlencoded" placeholder="Content-Type…" />
+      </div>
+      <div id="t-result" class="tester-result hidden"></div>
+    </div>
+  </section>
+
+  <!-- ═══════ FILE UPLOAD TESTER ═══════ -->
+  <section class="section-block full-width">
+    <h2 class="section-title"><span class="section-icon">📎</span> File Upload Tester</h2>
+    <div class="tester-panel">
+      <form id="upload-form" onsubmit="sendUpload(event)">
+        <div class="tester-row">
+          <input type="file" id="upload-file" class="t-input file-input" required />
+          <button type="submit" class="btn primary small">Upload</button>
+        </div>
+      </form>
+      <div id="upload-result" class="tester-result hidden"></div>
+    </div>
+  </section>
+
+  <!-- ═══════ UPLOADED FILES LIST ═══════ -->
+  <section class="section-block full-width" id="uploads-files-section">
+    <h2 class="section-title"><span class="section-icon">📂</span> Uploaded Files</h2>
+    <div class="tester-panel" id="uploads-list-panel">
+      <p id="uploads-empty" style="color:var(--muted);margin:0">No files uploaded yet.</p>
+      <ul id="uploads-list" class="hidden" style="margin:0;padding:0 0 0 1.4em;line-height:1.9"></ul>
+      <button class="btn ghost" style="margin-top:0.8rem;font-size:0.8rem" onclick="loadUploadedFiles()">↻ Refresh</button>
+    </div>
+  </section>
+
+  <!-- ═══════ STATIC FILES ═══════ -->
+  <section class="section-block">
+    <h2 class="section-title"><span class="section-icon">📁</span> Static File Tests</h2>
+    <div class="cards-row">
+      <div class="card slim">
+        <div class="card-head"><span class="card-name">test1.txt</span>
+          <span class="badge" id="badge-f1">idle</span></div>
+        <div class="card-foot">
+          <button class="run-btn" onclick="runTest('f1','/files/test1.txt','GET')">▶ Fetch</button>
+          <a class="open-btn" href="/files/test1.txt" target="_blank">↗</a>
+        </div>
+        <div class="result-box hidden" id="result-f1"></div>
+      </div>
+      <div class="card slim">
+        <div class="card-head"><span class="card-name">nested.txt</span>
+          <span class="badge" id="badge-f2">idle</span></div>
+        <div class="card-foot">
+          <button class="run-btn" onclick="runTest('f2','/files/subdir/nested.txt','GET')">▶ Fetch</button>
+          <a class="open-btn" href="/files/subdir/nested.txt" target="_blank">↗</a>
+        </div>
+        <div class="result-box hidden" id="result-f2"></div>
+      </div>
+      <div class="card slim">
+        <div class="card-head"><span class="card-name">404 Check</span>
+          <span class="badge" id="badge-f3">idle</span></div>
+        <div class="card-foot">
+          <button class="run-btn" onclick="runTest('f3','/files/does_not_exist.txt','GET')">▶ Fetch</button>
+        </div>
+        <div class="result-box hidden" id="result-f3"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ CURL REFERENCE ═══════ -->
+  <section class="section-block full-width">
+    <h2 class="section-title"><span class="section-icon">💻</span> cURL Quick Reference</h2>
+    <div class="code-panel">
+      <pre><code><span class="c-comment"># GET request with params</span>
+curl "http://localhost:8080/cgi-bin/test_get.py?name=John&age=30"
+
+<span class="c-comment"># POST form data</span>
+curl -X POST -d "name=Alice&email=alice@example.com" \
+  http://localhost:8080/cgi-bin/test_post.py
+
+<span class="c-comment"># DELETE uploaded file by filename</span>
+curl -X DELETE "http://localhost:8080/cgi-bin/delete.py?file=uploads/myfile.txt"
+
+<span class="c-comment"># POST JSON</span>
+curl -X POST -H "Content-Type: application/json" \
+  -d '{"test":"data"}' http://localhost:8080/cgi-bin/test_json.py
+
+<span class="c-comment"># Inspect response headers</span>
+curl -I http://localhost:8080/cgi-bin/test_headers.py
+
+<span class="c-comment"># Follow redirects</span>
+curl -L "http://localhost:8080/cgi-bin/test_redirect.py?type=relative"
+
+<span class="c-comment"># Upload file</span>
+curl -X POST -F "file=@README.md" \
+  http://localhost:8080/cgi-bin/test_upload.py
+
+<span class="c-comment"># Run full automated suite (in your terminal)</span>
+./test_cgi_suite.sh</code></pre>
+    </div>
+  </section>
+
+</main>
+
+<!-- ═══════════════════════ RESULT MODAL ═══════════════════════ -->
+<div id="modal-overlay" class="modal-overlay hidden" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span id="modal-title">Response</span>
+      <div class="modal-tabs">
+        <button class="tab-btn active" onclick="switchTab('preview')">Preview</button>
+        <button class="tab-btn" onclick="switchTab('raw')">Raw</button>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-status-bar" class="modal-status-bar"></div>
+    <iframe id="modal-iframe" class="modal-iframe" title="response"></iframe>
+    <pre id="modal-raw" class="modal-raw hidden"></pre>
+  </div>
+</div>
+
+<!-- ═══════════════════════ FOOTER ═══════════════════════ -->
+<footer class="footer">
+  <div class="container footer-inner">
+    <span>WebServer C++ — HTTP/1.1 Test Hub</span>
+    <span>Open <code>/cgi-bin/index.py</code> for the full interactive CGI suite</span>
+    <span id="footer-time"></span>
+  </div>
+</footer>
+
+<script>
+// ── utilities ──────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+
+function setBadge(id, state) {           // idle | running | pass | fail
+  const el = $('badge-' + id);
+  if (!el) return;
+  el.className = 'badge ' + state;
+  el.textContent = state === 'running' ? '…' : state;
+}
+
+function setResult(id, html, state) {
+  const box = $('result-' + id);
+  if (!box) return;
+  box.innerHTML = html;
+  box.className = 'result-box ' + state;
+}
+
+let passCount = 0, failCount = 0;
+
+function updateSummary() {
+  $('cnt-pass').textContent = passCount;
+  $('cnt-fail').textContent = failCount;
+  $('summary-row').classList.remove('hidden');
+}
+
+function clearAll() {
+  passCount = 0; failCount = 0;
+  document.querySelectorAll('.badge').forEach(b => { b.className='badge'; b.textContent='idle'; });
+  document.querySelectorAll('.result-box').forEach(b => { b.className='result-box hidden'; b.innerHTML=''; });
+  $('summary-row').classList.add('hidden');
+  $('t-result').className='tester-result hidden'; $('t-result').innerHTML='';
+  $('upload-result').className='tester-result hidden'; $('upload-result').innerHTML='';
+}
+
+// ── server status ping ─────────────────────────────────────────
+async function pingServer() {
+  try {
+    const r = await fetch('/cgi-bin/hello.py', { method: 'GET', signal: AbortSignal.timeout(3000) });
+    if (r.ok) {
+      $('srv-dot').className = 'status-dot online';
+      $('srv-label').textContent = 'Server online — HTTP ' + r.status;
+    } else {
+      $('srv-dot').className = 'status-dot warn';
+      $('srv-label').textContent = 'Server responded with ' + r.status;
+    }
+  } catch {
+    $('srv-dot').className = 'status-dot offline';
+    $('srv-label').textContent = 'Server unreachable';
+  }
+}
+
+// ── single test runner ─────────────────────────────────────────
+async function runTest(id, url, method, body) {
+  setBadge(id, 'running');
+  const start = Date.now();
+  try {
+    const opts = { method };
+    if (body) {
+      opts.body = body;
+      opts.headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+    }
+    const r = await fetch(url, { ...opts, signal: AbortSignal.timeout(10000) });
+    const ms = Date.now() - start;
+    const text = await r.text();
+    const ok = r.ok;
+    setBadge(id, ok ? 'pass' : 'fail');
+    if (ok) passCount++; else failCount++;
+    updateSummary();
+    const preview = text.length > 400 ? text.slice(0, 400) + '…' : text;
+    setResult(id,
+      `<div class="res-meta">${method} ${url} → <b>${r.status}</b> <em>${ms}ms</em>
+       <button class="res-expand" onclick="openModal('${encodeURIComponent(url)}','${encodeURIComponent(text)}',${r.status},${ms})">expand ↗</button></div>
+       <pre class="res-body">${escHtml(preview)}</pre>`,
+      ok ? 'result-box pass' : 'result-box fail'
+    );
+  } catch(e) {
+    setBadge(id, 'fail');
+    failCount++;
+    updateSummary();
+    setResult(id, `<pre class="res-body error">${escHtml(String(e))}</pre>`, 'result-box fail');
+  }
+}
+
+// ── run all ────────────────────────────────────────────────────
+const ALL_TESTS = [
+    ['json',     '/cgi-bin/test_json.py',        'GET'],
+  ['hello',    '/cgi-bin/hello.py',            'GET'],
+  ['echo',     '/cgi-bin/echo.py',             'POST', 'hello=world'],
+  ['sh',       '/cgi-bin/test.sh',             'GET'],
+  ['env',      '/cgi-bin/test_env.py',         'GET'],
+  ['headers',  '/cgi-bin/test_headers.py',     'GET'],
+  ['get',      '/cgi-bin/test_get.py?name=Alice&age=42', 'GET'],
+  ['redirect', '/cgi-bin/test_redirect.py?type=relative', 'GET'],
+  ['error',    '/cgi-bin/test_error.py',       'GET'],
+  ['stress',   '/cgi-bin/test_stress.py',      'GET'],
+  ['security', '/cgi-bin/test_security.py',    'GET'],
+  ['f1',       '/files/test1.txt',             'GET'],
+  ['f2',       '/files/subdir/nested.txt',     'GET'],
+  ['f3',       '/files/does_not_exist.txt',    'GET'],
+  ['post',     '/cgi-bin/test_post.py',        'POST', 'name=Alice&message=Hi'],
+];
+
+async function runAll() {
+  clearAll();
+  const wrap = $('progress-wrap');
+  const bar  = $('progress-bar');
+  wrap.classList.remove('hidden');
+  for (let i = 0; i < ALL_TESTS.length; i++) {
+    bar.style.width = ((i / ALL_TESTS.length) * 100) + '%';
+    await runTest(...ALL_TESTS[i]);
+    await new Promise(r => setTimeout(r, 100)); // 100ms between tests
+  }
+  bar.style.width = '100%';
+  setTimeout(() => wrap.classList.add('hidden'), 800);
+}
+
+// ── custom tester ──────────────────────────────────────────────
+function toggleBody() {
+  $('t-body-row').style.display = $('t-method').value === 'GET' ? 'none' : '';
+}
+
+async function sendCustom() {
+  const method = $('t-method').value;
+  const url    = $('t-url').value.trim();
+  const body   = method !== 'GET' ? $('t-body').value : undefined;
+  const ctype  = $('t-ctype').value.trim();
+  const out    = $('t-result');
+  out.textContent = 'Sending…'; out.className = 'tester-result running';
+  try {
+    const opts = { method };
+    if (body !== undefined) opts.body = body;
+    if (ctype) opts.headers = { 'Content-Type': ctype };
+    const r = await fetch(url, { ...opts, signal: AbortSignal.timeout(10000) });
+    const text = await r.text();
+    out.className = 'tester-result ' + (r.ok ? 'pass' : 'fail');
+    out.innerHTML = `<div class="res-meta">${method} ${url} → <b>${r.status} ${r.statusText}</b>
+      <button class="res-expand" onclick="openModal('${encodeURIComponent(url)}','${encodeURIComponent(text)}',${r.status},0)">expand ↗</button></div>
+      <pre class="res-body">${escHtml(text.slice(0,600))}</pre>`;
+  } catch(e) {
+    out.className = 'tester-result fail';
+    out.innerHTML = `<pre class="res-body error">${escHtml(String(e))}</pre>`;
+  }
+}
+
+// ── DELETE test runner ─────────────────────────────────────────
+async function runTestDelete(id, url, method) {
+  setBadge(id, 'running');
+  const start = Date.now();
+  try {
+    const r = await fetch(url, { method, signal: AbortSignal.timeout(10000) });
+    const ms = Date.now() - start;
+    const text = await r.text();
+    const ok = r.ok;
+    setBadge(id, ok ? 'pass' : 'fail');
+    if (ok) passCount++; else failCount++;
+    updateSummary();
+    const preview = text.length > 400 ? text.slice(0, 400) + '…' : text;
+    setResult(id,
+      `<div class="res-meta">${method} ${url} → <b>${r.status}</b> <em>${ms}ms</em>
+       <button class="res-expand" onclick="openModal('${encodeURIComponent(url)}','${encodeURIComponent(text)}',${r.status},${ms})">expand ↗</button></div>
+       <pre class="res-body">${escHtml(preview)}</pre>`,
+      ok ? 'result-box pass' : 'result-box fail'
+    );
+  } catch(e) {
+    setBadge(id, 'fail');
+    failCount++;
+    updateSummary();
+    setResult(id, `<pre class="res-body error">${escHtml(String(e))}</pre>`, 'result-box fail');
+  }
+}
+
+// ── DELETE file from uploads ────────────────────────────────────
+async function runDeleteFile() {
+  const filename = $('delete-filename').value.trim();
+  if (!filename) {
+    alert('Please enter a filename to delete');
+    return;
+  }
+  
+  const url = '/cgi-bin/delete.py?file=uploads/' + encodeURIComponent(filename);
+  setBadge('delete', 'running');
+  const start = Date.now();
+  try {
+    const r = await fetch(url, { method: 'DELETE', signal: AbortSignal.timeout(10000) });
+    const ms = Date.now() - start;
+    const text = await r.text();
+    const ok = r.ok;
+    setBadge('delete', ok ? 'pass' : 'fail');
+    if (ok) passCount++; else failCount++;
+    updateSummary();
+    const preview = text.length > 400 ? text.slice(0, 400) + '…' : text;
+    setResult('delete',
+      `<div class="res-meta">DELETE ${url} → <b>${r.status}</b> <em>${ms}ms</em>
+       <button class="res-expand" onclick="openModal('${encodeURIComponent(url)}','${encodeURIComponent(text)}',${r.status},${ms})">expand ↗</button></div>
+       <pre class="res-body">${escHtml(preview)}</pre>`,
+      ok ? 'result-box pass' : 'result-box fail'
+    );
+    if (ok) {
+      loadUploadedFiles();
+      $('delete-filename').value = '';
+    }
+  } catch(e) {
+    setBadge('delete', 'fail');
+    failCount++;
+    updateSummary();
+    setResult('delete', `<pre class="res-body error">${escHtml(String(e))}</pre>`, 'result-box fail');
+  }
+}
+
+async function loadUploadedFiles() {
+  const ul    = $('uploads-list');
+  const empty = $('uploads-empty');
+  try {
+    const r    = await fetch('/cgi-bin/list_uploads.py', { signal: AbortSignal.timeout(5000) });
+    const data = await r.json();
+    if (data.files && data.files.length > 0) {
+      ul.innerHTML = data.files.map(f =>
+        `<li><a href="/uploads/${encodeURIComponent(f)}" target="_blank" style="color:var(--accent)">${escHtml(f)}</a></li>`
+      ).join('');
+      ul.classList.remove('hidden');
+      empty.classList.add('hidden');
+    } else {
+      ul.classList.add('hidden');
+      empty.classList.remove('hidden');
+    }
+  } catch(e) {
+    empty.textContent = 'Could not load file list.';
+    empty.classList.remove('hidden');
+  }
+}
+
+async function sendUpload(ev) {
+  ev.preventDefault();
+  const file = $('upload-file').files[0];
+  const fd   = new FormData();
+  fd.append('file', file);
+  const out = $('upload-result');
+  out.textContent = 'Uploading…'; out.className = 'tester-result running';
+  try {
+    const r = await fetch('/cgi-bin/upload.py', { method:'POST', body: fd, signal: AbortSignal.timeout(15000) });
+    const text = await r.text();
+    out.className = 'tester-result ' + (r.ok ? 'pass' : 'fail');
+    out.innerHTML = `<div class="res-meta">POST /cgi-bin/upload.py → <b>${r.status}</b></div>
+      <pre class="res-body">${escHtml(text.slice(0,600))}</pre>`;
+    if (r.ok) loadUploadedFiles();
+  } catch(e) {
+    out.className = 'tester-result fail';
+    out.innerHTML = `<pre class="res-body error">${escHtml(String(e))}</pre>`;
+  }
+}
+
+// ── modal ──────────────────────────────────────────────────────
+let _rawContent = '';
+function openModal(encUrl, encBody, status, ms) {
+  const url  = decodeURIComponent(encUrl);
+  const body = decodeURIComponent(encBody);
+  _rawContent = body;
+  $('modal-title').textContent = url;
+  $('modal-status-bar').textContent = `HTTP ${status}  •  ${ms}ms  •  ${body.length} bytes`;
+  const iframe = $('modal-iframe');
+  iframe.srcdoc = body;
+  iframe.className = 'modal-iframe';
+  $('modal-raw').textContent = body;
+  $('modal-raw').classList.add('hidden');
+  iframe.classList.remove('hidden');
+  setActiveTab('preview');
+  $('modal-overlay').classList.remove('hidden');
+}
+
+function closeModal() { $('modal-overlay').classList.add('hidden'); }
+
+function switchTab(tab) {
+  if (tab === 'preview') {
+    $('modal-iframe').classList.remove('hidden');
+    $('modal-raw').classList.add('hidden');
+  } else {
+    $('modal-iframe').classList.add('hidden');
+    $('modal-raw').classList.remove('hidden');
+  }
+  setActiveTab(tab);
+}
+
+function setActiveTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', (i===0 && tab==='preview') || (i===1 && tab==='raw'));
+  });
+}
+
+// ── helpers ────────────────────────────────────────────────────
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── init ───────────────────────────────────────────────────────
+pingServer();
+setInterval(pingServer, 30000);
+loadUploadedFiles();
+
+const ft = $('footer-time');
+function tick() { ft.textContent = new Date().toLocaleTimeString(); }
+tick(); setInterval(tick, 1000);
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>
